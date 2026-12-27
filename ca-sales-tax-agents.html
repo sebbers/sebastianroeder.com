@@ -54,6 +54,12 @@
 <li><strong>Three processors.</strong> Each handles line items, rounding and refunds differently.</li>
 <li><strong>Refunds and reporting.</strong> A refund has to give back exactly the tax that was collected, and the tax-return report has to add up to what was charged.</li>
 <li><strong>The rate depends on the address, not the city.</strong> California has hundreds of local rates, and a mailing city doesn't tell you which one applies. We look up the rate for the exact address from the state tax agency's (CDTFA) service, with a ZIP-code table as a fallback so checkout never waits on a government API.</li>
+</ul>
+<figure class="shot">
+  <img src="img/ca-sales-tax-demo.jpg" width="1045" height="928" loading="lazy" alt="The ca-sales-tax demo: an address whose mailing city reads Los Angeles resolves to West Hollywood at an 11% rate, with the West Hollywood city boundary shaded on a map.">
+  <figcaption>Why the city name cannot be trusted. This address has a Los Angeles mailing city but sits inside West Hollywood, which charges a different rate. The open-source version of this lookup is at <a href="https://github.com/sebbers/ca-sales-tax">ca-sales-tax</a>.</figcaption>
+</figure>
+<ul>
 <li><strong>Nothing changes until launch.</strong> Everything ships behind a feature flag that keeps tax off until the effective date, and customers outside California must see no change at all.</li>
 </ul>
 <h2>What I did before any agent ran</h2>
