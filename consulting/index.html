@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sebastian Roeder — payments and billing correctness</title>
+<meta name="description" content="Fixed-scope engagements for payment reconciliation, webhook and idempotency hardening, and sales-tax readiness.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#fafbfa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1512" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="profile">
+<meta property="og:title" content="Sebastian Roeder — payments and billing correctness">
+<meta property="og:description" content="Fixed-scope engagements for payment reconciliation, webhook and idempotency hardening, and sales-tax readiness.">
+<meta property="og:url" content="https://sebastianroeder.com/consulting/">
+<link rel="canonical" href="https://sebastianroeder.com/consulting/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%2314624a'/%3E%3Cg stroke='%23fafbfa' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M8 12h16'/%3E%3Cpath d='M8 20h16'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* Ledger: ruled rows, figures in tabular mono, green for balanced and rust for mismatch. */
+  :root {
+    --paper: #fafbfa;
+    --panel: #f1f4f2;
+    --ink: #151a17;
+    --muted: #5d6b63;
+    --rule: #d7dfda;
+    --accent: #14624a;
+    --flag: #a4442b;
+    --display: "Newsreader", Georgia, "Times New Roman", serif;
+    --body: "Source Sans 3", ui-sans-serif, -apple-system, "Segoe UI", Helvetica, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #0f1512; --panel: #171e1a; --ink: #e7ece9; --muted: #95a49c;
+      --rule: #273129; --accent: #6fcfa6; --flag: #e3907a; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #0f1512; --panel: #171e1a; --ink: #e7ece9; --muted: #95a49c;
+    --rule: #273129; --accent: #6fcfa6; --flag: #e3907a; color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--body); font-size: 17px; line-height: 1.6;
+  }
+  .sheet {
+    max-width: 47rem; margin: 0 auto; padding: 4.5rem 1.5rem 4.5rem;
+    display: flex; flex-direction: column; gap: 4rem;
+  }
+  p { margin: 0 0 1rem; max-width: 40rem; }
+  p:last-child { margin-bottom: 0; }
+  em { font-style: italic; }
+  a { color: var(--accent); text-decoration: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+  a:hover { border-bottom-color: currentColor; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+  h2 {
+    font-family: var(--mono); font-size: 0.76rem; font-weight: 500;
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+    margin: 0 0 1.75rem;
+  }
+
+  /* masthead */
+  .masthead h1 {
+    font-family: var(--display); font-weight: 500;
+    font-size: clamp(2rem, 5vw, 2.7rem); letter-spacing: -0.02em;
+    line-height: 1.1; text-wrap: balance; margin: 0 0 0.1rem;
+  }
+  .role {
+    font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1.5rem;
+  }
+  .lede {
+    font-family: var(--display); font-size: 1.22rem; line-height: 1.5;
+    max-width: 36rem; text-wrap: pretty;
+  }
+
+  /* figures band */
+  .figures {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+    background: var(--rule); border: 1px solid var(--rule); border-radius: 3px;
+    overflow: hidden; margin-top: 2.25rem;
+  }
+  .figures div { background: var(--paper); padding: 1rem 1.1rem; }
+  .figures .n {
+    display: block; font-family: var(--mono); font-variant-numeric: tabular-nums;
+    font-size: 1.22rem; font-weight: 500; color: var(--accent); letter-spacing: -0.02em;
+  }
+  .figures .l {
+    display: block; font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; line-height: 1.35;
+  }
+  @media (max-width: 40rem) { .figures { grid-template-columns: repeat(2, 1fr); } }
+
+  /* diagram */
+  figure { margin: 0; }
+  figure svg { display: block; width: 100%; height: auto; }
+  .row figure { margin: 1.4rem 0 0; padding: 1.2rem 1.2rem 1rem; background: var(--panel); border-radius: 3px; }
+  .row figcaption { margin-top: 0.7rem; font-size: 0.84rem; }
+  figcaption {
+    font-size: 0.88rem; color: var(--muted); margin-top: 0.85rem;
+    font-family: var(--mono); letter-spacing: 0.01em;
+  }
+
+  /* sample findings table */
+  .tablewrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 3px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; min-width: 32rem; }
+  caption {
+    caption-side: top; text-align: left; padding: 0.9rem 1rem;
+    font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--rule);
+    background: var(--panel);
+  }
+  th, td { padding: 0.65rem 1rem; text-align: left; border-bottom: 1px solid var(--rule); }
+  thead th {
+    font-family: var(--mono); font-size: 0.72rem; font-weight: 500;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td.num {
+    font-family: var(--mono); font-variant-numeric: tabular-nums;
+    text-align: right; white-space: nowrap; color: var(--flag); font-weight: 500;
+  }
+  td.cnt { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
+  tfoot td {
+    font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600;
+    border-top: 2px solid var(--ink); background: var(--panel);
+  }
+  tfoot td.num { color: var(--ink); }
+  .disclaimer { font-size: 0.88rem; color: var(--muted); margin-top: 0.8rem; }
+
+  /* ledger rows */
+  .row { border-top: 1px solid var(--rule); padding: 1.9rem 0 0; margin-bottom: 1.9rem; }
+  .row:last-child { margin-bottom: 0; }
+  .row-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    gap: 0.75rem 1.5rem; flex-wrap: wrap; margin-bottom: 0.9rem;
+  }
+  .row-head h3 {
+    font-family: var(--display); font-size: 1.32rem; font-weight: 600;
+    letter-spacing: -0.01em; margin: 0;
+  }
+  .amount {
+    font-family: var(--mono); font-variant-numeric: tabular-nums;
+    font-size: 1rem; font-weight: 500; color: var(--accent); white-space: nowrap;
+  }
+  .amount .term {
+    display: block; font-weight: 400; font-size: 0.8rem;
+    color: var(--muted); text-align: right;
+  }
+  .summary { margin-bottom: 1rem; }
+
+  ul.lines { list-style: none; margin: 0; padding: 0; max-width: 40rem; }
+  ul.lines li { position: relative; padding-left: 1.4rem; margin-bottom: 0.5rem; }
+  ul.lines li::before {
+    content: ""; position: absolute; left: 0.15rem; top: 0.72em;
+    width: 0.5rem; height: 1px; background: var(--muted);
+  }
+  ul.lines li:last-child { margin-bottom: 0; }
+
+  .fit {
+    margin: 1.1rem 0 0; padding: 0.85rem 1rem; background: var(--panel);
+    border-left: 2px solid var(--accent); font-size: 0.96rem;
+    color: var(--muted); max-width: 40rem;
+  }
+  .fit b { color: var(--ink); font-weight: 600; }
+
+  /* process */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+  @media (max-width: 40rem) { .steps { grid-template-columns: 1fr; gap: 1.75rem; } }
+  .steps h3 {
+    font-family: var(--display); font-size: 1.08rem; font-weight: 600; margin: 0.45rem 0 0.4rem;
+  }
+  .steps p { font-size: 0.95rem; color: var(--muted); margin: 0; }
+  .stepno {
+    font-family: var(--mono); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.1em;
+    color: var(--accent); display: block; padding-top: 0.75rem; border-top: 2px solid var(--accent);
+  }
+
+  /* pairs */
+  .pairs { display: grid; grid-template-columns: 11rem 1fr; gap: 0.9rem 2rem; max-width: 42rem; }
+  .pairs dt {
+    font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--muted); padding-top: 0.22em;
+  }
+  .pairs dd { margin: 0; }
+  @media (max-width: 34rem) {
+    .pairs { grid-template-columns: 1fr; gap: 0.3rem 0; }
+    .pairs dd { margin-bottom: 1.1rem; }
+    .pairs dd:last-child { margin-bottom: 0; }
+  }
+  .repo { font-family: var(--mono); font-size: 0.95rem; }
+
+  /* faq */
+  .faq { border-top: 1px solid var(--rule); padding-top: 1.2rem; margin-bottom: 1.2rem; }
+  .faq:last-of-type { margin-bottom: 0; }
+  .faq h3 { font-family: var(--display); font-size: 1.05rem; font-weight: 600; margin: 0 0 0.4rem; }
+  .faq p { font-size: 0.96rem; color: var(--muted); }
+
+  /* case study */
+  .case { border-left: 2px solid var(--rule); padding-left: 1.5rem; max-width: 42rem; }
+  .case h3 {
+    font-family: var(--display); font-size: 1.28rem; font-weight: 600;
+    margin: 0 0 0.75rem; letter-spacing: -0.01em;
+  }
+  .case .kicker {
+    font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--flag); margin: 0 0 0.5rem;
+  }
+  .case .outcome {
+    margin-top: 1.1rem; padding-top: 1.1rem; border-top: 1px solid var(--rule);
+    font-family: var(--display); font-size: 1.08rem; color: var(--ink);
+  }
+
+  /* call to action */
+  .cta {
+    border: 2px solid var(--ink); border-radius: 3px;
+    padding: 1.75rem 1.9rem; max-width: 42rem;
+  }
+  .cta h3 {
+    font-family: var(--display); font-size: 1.3rem; font-weight: 600;
+    margin: 0 0 0.6rem; letter-spacing: -0.01em;
+  }
+  .cta p { font-size: 0.98rem; }
+  .cta .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.3rem; }
+  .btn {
+    font-family: var(--mono); font-size: 0.88rem; letter-spacing: 0.02em;
+    padding: 0.65rem 1.15rem; border-radius: 3px; border: 1px solid var(--ink);
+    color: var(--ink); background: transparent; display: inline-block;
+  }
+  .btn:hover { background: var(--panel); border-bottom-color: var(--ink); }
+  .btn.primary {
+    background: var(--accent); border-color: var(--accent);
+    color: var(--paper); font-weight: 500;
+  }
+  .btn.primary:hover { background: var(--accent); opacity: 0.88; border-bottom-color: var(--accent); }
+
+  @media print {
+    body { background: #fff; color: #000; font-size: 11pt; }
+    .sheet { max-width: none; padding: 0; gap: 1.5rem; }
+    .cta .actions, figure svg { display: none; }
+    a { color: #000; border: none; }
+    section { break-inside: avoid; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+
+  footer {
+    border-top: 2px solid var(--ink); padding-top: 1.25rem;
+    display: flex; justify-content: space-between; gap: 0.5rem 2rem;
+    flex-wrap: wrap; font-size: 0.95rem; color: var(--muted);
+  }
+  footer a { font-family: var(--mono); font-size: 0.92rem; }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <header class="masthead">
+    <h1>Sebastian Roeder</h1>
+    <p class="role">Payments &amp; billing correctness</p>
+    <p class="lede">I fix the places where a payment system and its own database disagree: charges that ran twice, webhooks that never landed, renewals that billed again, tax that was never collected.</p>
+    <div class="figures">
+      <div><span class="n">$2.1M</span><span class="l">processed through code I wrote</span></div>
+      <div><span class="n">8,500</span><span class="l">customers served</span></div>
+      <div><span class="n">10,000</span><span class="l">payments captured</span></div>
+      <div><span class="n">1,200</span><span class="l">subscription renewals</span></div>
+    </div>
+  </header>
+
+  <section>
+    <h2>The gap I work in</h2>
+    <figure>
+      <svg viewBox="0 0 700 250" role="img" aria-label="Diagram: twelve events recorded by the payment processor compared against the application database. Nine match. Three do not: a charge captured twice, a webhook never delivered, and a refund missing from the database.">
+        <defs>
+          <style>
+            .lbl { font: 500 13px "IBM Plex Mono", monospace; fill: var(--muted); letter-spacing: 0.08em; }
+            .cap { font: 400 12px "IBM Plex Mono", monospace; fill: var(--muted); }
+            .ok  { fill: var(--accent); opacity: 0.85; }
+            .bad { fill: var(--flag); }
+            .link-ok  { stroke: var(--accent); stroke-width: 1.5; opacity: 0.45; }
+            .link-bad { stroke: var(--flag); stroke-width: 2; stroke-dasharray: 4 3; }
+            .note { font: 500 12px "IBM Plex Mono", monospace; fill: var(--flag); }
+          </style>
+        </defs>
+
+        <text class="lbl" x="0" y="20">PROCESSOR</text>
+        <text class="lbl" x="700" y="20" text-anchor="end">DATABASE</text>
+
+        <!-- matched pairs -->
+        <g>
+          <rect class="ok" x="0" y="40" width="150" height="12" rx="2"/>
+          <rect class="ok" x="550" y="40" width="150" height="12" rx="2"/>
+          <line class="link-ok" x1="150" y1="46" x2="550" y2="46"/>
+
+          <rect class="ok" x="0" y="64" width="150" height="12" rx="2"/>
+          <rect class="ok" x="550" y="64" width="150" height="12" rx="2"/>
+          <line class="link-ok" x1="150" y1="70" x2="550" y2="70"/>
+
+          <rect class="ok" x="0" y="88" width="150" height="12" rx="2"/>
+          <rect class="ok" x="550" y="88" width="150" height="12" rx="2"/>
+          <line class="link-ok" x1="150" y1="94" x2="550" y2="94"/>
+        </g>
+
+        <!-- double capture: two processor rows, one db row -->
+        <rect class="bad" x="0" y="112" width="150" height="12" rx="2"/>
+        <rect class="bad" x="0" y="128" width="150" height="12" rx="2"/>
+        <rect class="ok"  x="550" y="120" width="150" height="12" rx="2"/>
+        <line class="link-bad" x1="150" y1="118" x2="550" y2="124"/>
+        <line class="link-bad" x1="150" y1="134" x2="550" y2="128"/>
+        <text class="note" x="215" y="152">captured twice, billed once</text>
+
+        <!-- webhook never delivered: processor row, no db row -->
+        <rect class="bad" x="0" y="168" width="150" height="12" rx="2"/>
+        <line class="link-bad" x1="150" y1="174" x2="430" y2="174"/>
+        <circle class="bad" cx="445" cy="174" r="3"/>
+        <text class="note" x="215" y="194">webhook never arrived</text>
+
+        <!-- refund missing: db row, no processor row -->
+        <rect class="bad" x="550" y="212" width="150" height="12" rx="2"/>
+        <line class="link-bad" x1="550" y1="218" x2="270" y2="218"/>
+        <circle class="bad" cx="255" cy="218" r="3"/>
+        <text class="note" x="300" y="238" text-anchor="start">refund not reflected</text>
+      </svg>
+      <figcaption>Three of twelve events disagree. Every one of them is money, and none of them raises an alarm on its own.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>What the audit hands back</h2>
+    <div class="tablewrap">
+      <table>
+        <caption>Findings summary — shape of the deliverable</caption>
+        <thead>
+          <tr><th scope="col">Mismatch class</th><th scope="col">Count</th><th scope="col">At stake</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Charged twice on retry</td><td class="cnt">14</td><td class="num">$4,186.00</td></tr>
+          <tr><td>Captured, never fulfilled</td><td class="cnt">31</td><td class="num">$9,274.50</td></tr>
+          <tr><td>Refund issued, not recorded</td><td class="cnt">8</td><td class="num">$1,940.00</td></tr>
+          <tr><td>Renewal silently failed</td><td class="cnt">63</td><td class="num">$18,522.00</td></tr>
+          <tr><td>Tax collected, not remitted</td><td class="cnt">—</td><td class="num">$6,311.80</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><td>Total exposure identified</td><td class="cnt">116</td><td class="num">$40,234.30</td></tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="disclaimer">Illustrative figures showing the format, not results from a client engagement. Each line in a real report carries the query that found it and a fix ranked by money at stake.</p>
+  </section>
+
+  <section>
+    <h2>Background</h2>
+    <p>For the last several years I have been the sole engineer on a commerce and licensing platform. Checkout, Stripe and PayPal capture, subscription renewals, webhook handling, multi-jurisdiction sales tax, and the admin and reporting surfaces around all of it.</p>
+    <p>That narrow slice is all I take on here: the work where being wrong costs money.</p>
+  </section>
+
+  <section>
+    <h2>A case</h2>
+    <div class="case">
+      <p class="kicker">Hosted checkout, three ways to lose</p>
+      <h3>Making a double capture impossible instead of unlikely</h3>
+      <p>A checkout that sends the customer to a third-party payment page can fail in ways a card form cannot. The customer approves the payment and never comes back, so the money is authorised and the order is never completed. The customer does come back, then refreshes or hits the back button, and the capture runs a second time. Or the cart changes between approval and capture, and what gets charged is no longer what was agreed.</p>
+      <p>The first version of this guarded the middle case by locking the cart during checkout, which worked and made the product worse: a customer mid-checkout could not change their mind.</p>
+      <p>So I replaced the lock with three guards. Capture fulfils a frozen snapshot of the order and refuses outright — charging nothing — if the cart has drifted, the price has changed, the order was superseded, or it was already paid. An atomic capture claim with receipt replay means the browser return, a refresh and the background sweep can all race and still only ever charge once. And a scheduled sweep picks up approvals the customer abandoned, so authorised money gets completed instead of quietly expiring.</p>
+      <p class="outcome">The cart stayed editable throughout, every double-capture path became impossible by construction rather than unlikely, and abandoned approvals turned into completed orders instead of silent losses.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Engagements</h2>
+
+    <article class="row">
+      <div class="row-head">
+        <h3>Payment reconciliation audit</h3>
+        <span class="amount">$5,500<span class="term">2 weeks · read-only</span></span>
+      </div>
+      <p class="summary">I compare what your processor says happened against what your database says happened, and hand back every mismatch with a dollar figure on it.</p>
+      <ul class="lines">
+        <li>A reconciliation script you keep, running in your CI or on a cron</li>
+        <li>Findings by mismatch class, in the format above</li>
+        <li>A fix for each, ranked by money at stake</li>
+        <li>A 45-minute walkthrough with your team</li>
+      </ul>
+      <p class="fit"><b>A fit if</b> you process $1M to $30M, nobody owns payments full time, or the month will not close cleanly. No write access and no production deploys needed.</p>
+    </article>
+
+    <article class="row">
+      <div class="row-head">
+        <h3>Webhook and idempotency hardening</h3>
+        <span class="amount">$9,000–12,000<span class="term">3–4 weeks</span></span>
+      </div>
+      <p class="summary">The failure class behind most chargebacks and payment support load: the same event arriving twice, arriving out of order, or never arriving at all.</p>
+      <ul class="lines">
+        <li>Idempotency keys on every mutating payment path</li>
+        <li>Webhook handlers made replay-safe and order-safe, with signature verification and a dead-letter path</li>
+        <li>A durable event log, so a dropped webhook is recoverable instead of invisible</li>
+        <li>Renewals and dunning made safe against duplicate charges</li>
+        <li>CI tests for replayed events, out-of-order events, failure partway through a transaction, and the processor timing out after the charge already succeeded</li>
+        <li>A runbook written for the on-call engineer who is not me</li>
+      </ul>
+      <figure>
+        <svg viewBox="0 0 700 210" role="img" aria-label="Diagram: three paths — the customer's browser returning, a page refresh, and the background sweep job — all reach the same atomic capture claim. One wins and charges once; the other two are rejected with a 409 and charge nothing.">
+          <defs>
+            <style>
+              .d-lbl { font: 400 12.5px "IBM Plex Mono", monospace; fill: var(--ink); }
+              .d-sub { font: 400 11.5px "IBM Plex Mono", monospace; fill: var(--muted); }
+              .d-win { font: 500 12.5px "IBM Plex Mono", monospace; fill: var(--accent); }
+              .d-rej { font: 400 11.5px "IBM Plex Mono", monospace; fill: var(--flag); }
+              .d-box { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+              .d-gate { fill: none; stroke: var(--accent); stroke-width: 2; }
+              .d-arr { stroke: var(--muted); stroke-width: 1.3; fill: none; }
+              .d-win-l { stroke: var(--accent); stroke-width: 2; fill: none; }
+              .d-rej-l { stroke: var(--flag); stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
+            </style>
+            <marker id="ah" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 Z" fill="var(--muted)"/>
+            </marker>
+            <marker id="ahg" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 Z" fill="var(--accent)"/>
+            </marker>
+          </defs>
+
+          <rect class="d-box" x="0" y="14" width="168" height="34" rx="3"/>
+          <text class="d-lbl" x="14" y="36">browser returns</text>
+          <rect class="d-box" x="0" y="70" width="168" height="34" rx="3"/>
+          <text class="d-lbl" x="14" y="92">customer refreshes</text>
+          <rect class="d-box" x="0" y="126" width="168" height="34" rx="3"/>
+          <text class="d-lbl" x="14" y="148">sweep job fires</text>
+
+          <path class="d-arr" marker-end="url(#ah)" d="M168,31 L288,80"/>
+          <path class="d-arr" marker-end="url(#ah)" d="M168,87 L288,87"/>
+          <path class="d-arr" marker-end="url(#ah)" d="M168,143 L288,94"/>
+
+          <rect class="d-gate" x="300" y="56" width="150" height="62" rx="3"/>
+          <text class="d-lbl" x="375" y="82" text-anchor="middle">capture claim</text>
+          <text class="d-sub" x="375" y="100" text-anchor="middle">single use, atomic</text>
+
+          <path class="d-win-l" marker-end="url(#ahg)" d="M450,76 L566,46"/>
+          <text class="d-win" x="576" y="44">charged once</text>
+          <text class="d-sub" x="576" y="60">receipt replayed</text>
+
+          <path class="d-rej-l" d="M450,100 L566,140"/>
+          <text class="d-rej" x="576" y="138">409, nothing charged</text>
+          <text class="d-sub" x="576" y="154">cart drift, price change,</text>
+          <text class="d-sub" x="576" y="169">superseded or already paid</text>
+        </svg>
+        <figcaption>Every path that could charge twice meets the same claim. One wins; the rest are refused without touching the card.</figcaption>
+      </figure>
+      <p class="fit"><b>A fit if</b> your payment code was written quickly by generalists and now carries real volume, you are adding a second processor, or you are cleaning up after an incident.</p>
+    </article>
+
+    <article class="row">
+      <div class="row-head">
+        <h3>Sales-tax readiness</h3>
+        <span class="amount">$8,000–14,000<span class="term">3–4 weeks</span></span>
+      </div>
+      <p class="summary">Economic nexus exposure is retroactive, and it grows every month nobody looks at it.</p>
+      <ul class="lines">
+        <li>Nexus review against current state thresholds</li>
+        <li>Taxability documented per product line</li>
+        <li>Stripe Tax, Avalara or TaxJar wired into checkout <em>and</em> renewals, including proration, refunds, credits, exemption certificates and address validation</li>
+        <li>Under-collection backfill, quantified</li>
+        <li>A reporting view your finance people can file from</li>
+      </ul>
+      <figure>
+        <svg viewBox="0 0 700 200" role="img" aria-label="Schematic chart: uncollected sales tax accumulates month after month once an economic nexus threshold is crossed, because the liability is retroactive. No specific amounts are shown.">
+          <defs>
+            <style>
+              .t-bar  { fill: var(--flag); opacity: 0.26; }
+              .t-bar2 { fill: var(--flag); opacity: 0.6; }
+              .t-ax   { stroke: var(--rule); stroke-width: 1; }
+              .t-lbl  { font: 400 11px "IBM Plex Mono", monospace; fill: var(--muted); }
+              .t-note { font: 500 12px "IBM Plex Mono", monospace; fill: var(--flag); }
+              .t-mark { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 3; }
+              .t-ok   { font: 500 12px "IBM Plex Mono", monospace; fill: var(--accent); }
+            </style>
+          </defs>
+
+          <line class="t-ax" x1="0" y1="160" x2="700" y2="160"/>
+
+          <rect class="t-bar" x="130" y="146" width="36" height="14"/>
+          <rect class="t-bar" x="176" y="132" width="36" height="28"/>
+          <rect class="t-bar" x="222" y="117" width="36" height="43"/>
+          <rect class="t-bar" x="268" y="101" width="36" height="59"/>
+          <rect class="t-bar2" x="314" y="84" width="36" height="76"/>
+          <rect class="t-bar2" x="360" y="66" width="36" height="94"/>
+          <rect class="t-bar2" x="406" y="47" width="36" height="113"/>
+          <rect class="t-bar2" x="452" y="27" width="36" height="133"/>
+
+          <line class="t-mark" x1="120" y1="14" x2="120" y2="170"/>
+          <text class="t-ok" x="0" y="26">nexus crossed</text>
+          <text class="t-lbl" x="0" y="42">collection should start here</text>
+
+          <text class="t-note" x="504" y="36">still not collecting</text>
+          <text class="t-lbl" x="504" y="52">every month adds to what</text>
+          <text class="t-lbl" x="504" y="67">is already owed</text>
+
+          <text class="t-lbl" x="130" y="180">month 1</text>
+          <text class="t-lbl" x="452" y="180">month 8</text>
+        </svg>
+        <figcaption>Schematic, not measured data. The liability is retroactive to the threshold, so the cost of waiting compounds rather than holding steady.</figcaption>
+      </figure>
+      <p class="fit"><b>A fit if</b> you just crossed economic nexus, sell digital goods and collect nothing today, or have an auditor asking questions.</p>
+    </article>
+  </section>
+
+  <section>
+    <h2>How an engagement runs</h2>
+    <div class="steps">
+      <div>
+        <span class="stepno">01</span>
+        <h3>Twenty minutes</h3>
+        <p>You describe the stack and the symptom. I tell you whether this applies, including when it does not.</p>
+      </div>
+      <div>
+        <span class="stepno">02</span>
+        <h3>Read-only access</h3>
+        <p>Processor dashboard in read mode and a database replica. Scope and price fixed in writing before anything starts.</p>
+      </div>
+      <div>
+        <span class="stepno">03</span>
+        <h3>Findings and a fix</h3>
+        <p>The report, the script you keep, and a walkthrough. No retainer attached, no open-ended maintenance.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Related work, public</h2>
+    <dl class="pairs">
+      <dt><a class="repo" href="https://github.com/sebbers/tally">tally</a></dt>
+      <dd>Reconciliation app, TypeScript end to end, running live. The open-source shape of the audit above.</dd>
+      <dt><a class="repo" href="https://github.com/sebbers/ledgerbook">ledgerbook</a></dt>
+      <dd>Double-entry ledger. Django and DRF on Postgres.</dd>
+      <dt><a class="repo" href="https://github.com/sebbers/ca-sales-tax">ca-sales-tax</a></dt>
+      <dd>Published Python package for California sales tax, built under CI gates with roughly 700 tests.</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Questions people ask first</h2>
+    <div class="faq">
+      <h3>What if you find nothing?</h3>
+      <p>Then you have a reconciliation script, a clean report and the ability to prove the books are right. That is worth having, and it is why the audit is priced where it is rather than taken as a share of recovery.</p>
+    </div>
+    <div class="faq">
+      <h3>Do you need production access?</h3>
+      <p>No. Read-only on a database replica and read access to the processor dashboard. I do not deploy, and I do not write to your production systems.</p>
+    </div>
+    <div class="faq">
+      <h3>We are not on Stripe.</h3>
+      <p>Fine. I have shipped against Stripe and PayPal in production. The failure classes are the same everywhere money moves across two systems that each keep their own records.</p>
+    </div>
+    <div class="faq">
+      <h3>Can you stay on afterwards?</h3>
+      <p>Not open-endedly. One engagement at a time, and the scope says so in writing. If more work follows it gets its own scope and its own price.</p>
+    </div>
+    <div class="faq">
+      <h3>Who else have you done this for?</h3>
+      <p>I am new to taking this on as contract work, so I am not going to point you at a list of logos. What I can point you at is the code: <a href="https://github.com/sebbers/tally">tally</a> is the audit's approach, working, in public. And the two-hour diagnostic exists for exactly this reason — $750 buys you a look at my actual judgment on your actual system before you commit to anything larger.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Terms</h2>
+    <dl class="pairs">
+      <dt>Scope</dt>
+      <dd>Fixed scope, fixed price, with written exclusions: no production deploys, no on-call, no open-ended maintenance.</dd>
+      <dt>Outside scope</dt>
+      <dd>$185 an hour, four-hour minimum. Retainers only after a first delivery.</dd>
+      <dt>Payment</dt>
+      <dd>Half on signature, half on delivery, net 7.</dd>
+      <dt>Not sure yet</dt>
+      <dd>A $750 two-hour diagnostic, credited in full against the engagement if you go ahead.</dd>
+      <dt>Agencies</dt>
+      <dd>White-label welcome. I work under your name and your client relationship.</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Starting</h2>
+    <div class="cta">
+      <h3>Tell me the symptom.</h3>
+      <p>The useful first message is two or three sentences: what you are processing on, roughly what volume, and what made you look. I will tell you which engagement applies, or that none of them does — I would rather say so in an email than halfway through a contract.</p>
+      <div class="actions">
+        <a class="btn primary" href="mailto:sebb.roeder@gmail.com?subject=Billing%20correctness%20enquiry">Email me</a>
+        <a class="btn" href="mailto:sebb.roeder@gmail.com?subject=%24750%20diagnostic">Book the $750 diagnostic</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Available for one engagement at a time.</span>
+    <a href="mailto:sebb.roeder@gmail.com">sebb.roeder@gmail.com</a>
+  </footer>
+
+</div>
+</body>
+</html>
