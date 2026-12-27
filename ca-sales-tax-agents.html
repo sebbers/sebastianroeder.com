@@ -39,6 +39,15 @@
     padding: 1px 4px; border-radius: 3px; font-size: 0.92em;
   }
   h2.questions { color: var(--muted); }
+  img { max-width: 100%; height: auto; display: block; }
+  figure.shot {
+    margin: 1.8em 0; border: 1px solid var(--rule);
+    border-radius: 6px; overflow: hidden;
+  }
+  figure.shot figcaption {
+    padding: 10px 14px; font-size: 0.82em; line-height: 1.5;
+    color: var(--muted); border-top: 1px solid var(--rule);
+  }
 </style>
 </head>
 <body>
@@ -54,14 +63,13 @@
 <li><strong>Three processors.</strong> Each handles line items, rounding and refunds differently.</li>
 <li><strong>Refunds and reporting.</strong> A refund has to give back exactly the tax that was collected, and the tax-return report has to add up to what was charged.</li>
 <li><strong>The rate depends on the address, not the city.</strong> California has hundreds of local rates, and a mailing city doesn't tell you which one applies. We look up the rate for the exact address from the state tax agency's (CDTFA) service, with a ZIP-code table as a fallback so checkout never waits on a government API.</li>
+<li><strong>Nothing changes until launch.</strong> Everything ships behind a feature flag that keeps tax off until the effective date, and customers outside California must see no change at all.</li>
 </ul>
 <figure class="shot">
   <img src="img/ca-tax-admin.jpg" width="1100" height="882" loading="lazy" alt="The admin Taxes page: a California tax panel showing the switch on, a 1 January 2026 Pacific start and Active status marked read-only and set by engineering, above tabs for Address lookup, Sales tax report, Backup table and Sources, with an address rate lookup form returning 8.75% for Sacramento.">
   <figcaption>The admin Taxes page. Status is read-only and set by engineering, so nobody can switch tax on or off from the admin area. The tabs underneath are the address lookup, the filing report, the backup rate table and the sources.</figcaption>
 </figure>
-<ul>
-<li><strong>Nothing changes until launch.</strong> Everything ships behind a feature flag that keeps tax off until the effective date, and customers outside California must see no change at all.</li>
-</ul>
+
 <h2>What I did before any agent ran</h2>
 <p>Most of the leverage came before the first agent started. I turned the law change into a seven-phase plan and rewrote every ticket in plain language, each ending in a "How QA can check this" section with exact on-screen text and edge cases. Those sections went into the agents' briefs word for word, so the agents built against the same acceptance criteria QA would test.</p>
 <p>I also set the scope: only tickets that could be tested locally, and nothing that touched the production database. And I threw away a first attempt. An earlier single-session build passed its tests, but I hadn't reviewed it closely enough to build on it, so I started over from the main branch with a parallel setup.</p>
