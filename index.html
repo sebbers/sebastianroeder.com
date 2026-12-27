@@ -101,6 +101,8 @@
   /* diagram */
   figure { margin: 0; }
   figure svg { display: block; width: 100%; height: auto; }
+  .row figure { margin: 1.4rem 0 0; padding: 1.2rem 1.2rem 1rem; background: var(--panel); border-radius: 3px; }
+  .row figcaption { margin-top: 0.7rem; font-size: 0.84rem; }
   figcaption {
     font-size: 0.88rem; color: var(--muted); margin-top: 0.85rem;
     font-family: var(--mono); letter-spacing: 0.01em;
@@ -404,6 +406,54 @@
         <li>CI tests for replayed events, out-of-order events, failure partway through a transaction, and the processor timing out after the charge already succeeded</li>
         <li>A runbook written for the on-call engineer who is not me</li>
       </ul>
+      <figure>
+        <svg viewBox="0 0 700 210" role="img" aria-label="Diagram: three paths — the customer's browser returning, a page refresh, and the background sweep job — all reach the same atomic capture claim. One wins and charges once; the other two are rejected with a 409 and charge nothing.">
+          <defs>
+            <style>
+              .d-lbl { font: 400 12.5px "IBM Plex Mono", monospace; fill: var(--ink); }
+              .d-sub { font: 400 11.5px "IBM Plex Mono", monospace; fill: var(--muted); }
+              .d-win { font: 500 12.5px "IBM Plex Mono", monospace; fill: var(--accent); }
+              .d-rej { font: 400 11.5px "IBM Plex Mono", monospace; fill: var(--flag); }
+              .d-box { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+              .d-gate { fill: none; stroke: var(--accent); stroke-width: 2; }
+              .d-arr { stroke: var(--muted); stroke-width: 1.3; fill: none; }
+              .d-win-l { stroke: var(--accent); stroke-width: 2; fill: none; }
+              .d-rej-l { stroke: var(--flag); stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
+            </style>
+            <marker id="ah" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 Z" fill="var(--muted)"/>
+            </marker>
+            <marker id="ahg" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 Z" fill="var(--accent)"/>
+            </marker>
+          </defs>
+
+          <rect class="d-box" x="0" y="14" width="168" height="34" rx="3"/>
+          <text class="d-lbl" x="14" y="36">browser returns</text>
+          <rect class="d-box" x="0" y="70" width="168" height="34" rx="3"/>
+          <text class="d-lbl" x="14" y="92">customer refreshes</text>
+          <rect class="d-box" x="0" y="126" width="168" height="34" rx="3"/>
+          <text class="d-lbl" x="14" y="148">sweep job fires</text>
+
+          <path class="d-arr" marker-end="url(#ah)" d="M168,31 L288,80"/>
+          <path class="d-arr" marker-end="url(#ah)" d="M168,87 L288,87"/>
+          <path class="d-arr" marker-end="url(#ah)" d="M168,143 L288,94"/>
+
+          <rect class="d-gate" x="300" y="56" width="150" height="62" rx="3"/>
+          <text class="d-lbl" x="375" y="82" text-anchor="middle">capture claim</text>
+          <text class="d-sub" x="375" y="100" text-anchor="middle">single use, atomic</text>
+
+          <path class="d-win-l" marker-end="url(#ahg)" d="M450,76 L566,46"/>
+          <text class="d-win" x="576" y="44">charged once</text>
+          <text class="d-sub" x="576" y="60">receipt replayed</text>
+
+          <path class="d-rej-l" d="M450,100 L566,140"/>
+          <text class="d-rej" x="576" y="138">409, nothing charged</text>
+          <text class="d-sub" x="576" y="154">cart drift, price change,</text>
+          <text class="d-sub" x="576" y="169">superseded or already paid</text>
+        </svg>
+        <figcaption>Every path that could charge twice meets the same claim. One wins; the rest are refused without touching the card.</figcaption>
+      </figure>
       <p class="fit"><b>A fit if</b> your payment code was written quickly by generalists and now carries real volume, you are adding a second processor, or you are cleaning up after an incident.</p>
     </article>
 
@@ -420,6 +470,44 @@
         <li>Under-collection backfill, quantified</li>
         <li>A reporting view your finance people can file from</li>
       </ul>
+      <figure>
+        <svg viewBox="0 0 700 200" role="img" aria-label="Schematic chart: uncollected sales tax accumulates month after month once an economic nexus threshold is crossed, because the liability is retroactive. No specific amounts are shown.">
+          <defs>
+            <style>
+              .t-bar  { fill: var(--flag); opacity: 0.26; }
+              .t-bar2 { fill: var(--flag); opacity: 0.6; }
+              .t-ax   { stroke: var(--rule); stroke-width: 1; }
+              .t-lbl  { font: 400 11px "IBM Plex Mono", monospace; fill: var(--muted); }
+              .t-note { font: 500 12px "IBM Plex Mono", monospace; fill: var(--flag); }
+              .t-mark { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 3; }
+              .t-ok   { font: 500 12px "IBM Plex Mono", monospace; fill: var(--accent); }
+            </style>
+          </defs>
+
+          <line class="t-ax" x1="0" y1="160" x2="700" y2="160"/>
+
+          <rect class="t-bar" x="130" y="146" width="36" height="14"/>
+          <rect class="t-bar" x="176" y="132" width="36" height="28"/>
+          <rect class="t-bar" x="222" y="117" width="36" height="43"/>
+          <rect class="t-bar" x="268" y="101" width="36" height="59"/>
+          <rect class="t-bar2" x="314" y="84" width="36" height="76"/>
+          <rect class="t-bar2" x="360" y="66" width="36" height="94"/>
+          <rect class="t-bar2" x="406" y="47" width="36" height="113"/>
+          <rect class="t-bar2" x="452" y="27" width="36" height="133"/>
+
+          <line class="t-mark" x1="120" y1="14" x2="120" y2="170"/>
+          <text class="t-ok" x="0" y="26">nexus crossed</text>
+          <text class="t-lbl" x="0" y="42">collection should start here</text>
+
+          <text class="t-note" x="504" y="36">still not collecting</text>
+          <text class="t-lbl" x="504" y="52">every month adds to what</text>
+          <text class="t-lbl" x="504" y="67">is already owed</text>
+
+          <text class="t-lbl" x="130" y="180">month 1</text>
+          <text class="t-lbl" x="452" y="180">month 8</text>
+        </svg>
+        <figcaption>Schematic, not measured data. The liability is retroactive to the threshold, so the cost of waiting compounds rather than holding steady.</figcaption>
+      </figure>
       <p class="fit"><b>A fit if</b> you just crossed economic nexus, sell digital goods and collect nothing today, or have an auditor asking questions.</p>
     </article>
   </section>
