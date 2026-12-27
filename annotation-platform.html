@@ -40,6 +40,11 @@
 <li><strong>Keys over clicks.</strong> Tab to the next point, number keys for regions, arrows to nudge and Shift-arrows to nudge further, undo, and Enter to submit. Reviewers do this all day; the mouse is the slow path.</li>
 </ul>
 
+<figure class="shot">
+  <img src="img/annotation-demo.webp" width="1240" height="509" loading="lazy" alt="A recorded walkthrough of the annotation tool: signing in, opening a correction item, toggling the model overlay, isolating a region, selecting a low-confidence point and nudging it into place, then submitting the fix.">
+  <figcaption>A run through the tool: sign in, open an item, compare against the model, isolate a region, move the points that are wrong, submit. Loops; identifiers in the header are masked.</figcaption>
+</figure>
+
 <h2>Keeping corrections consistent</h2>
 <p>The hard part of annotation work is not the editor. It is that two careful reviewers will disagree about where a point belongs, and a dataset built from inconsistent judgements teaches the model the inconsistency.</p>
 <p>So the labelling conventions sit in the panel beside the canvas, versioned, scoped to whichever region is being worked on: what an eyelid point does when the eye is closed, where the outer eye point sits relative to the canthus. The rule is in front of the reviewer at the moment they need it, rather than in a document they read once during onboarding.</p>
