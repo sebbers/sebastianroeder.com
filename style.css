@@ -116,3 +116,26 @@ article.case p, article.case li { max-width: 44em; }
 
 footer { padding: 40px 0 72px; color: var(--text-muted); font-size: 14px; border-top: 1px solid var(--border); }
 footer p { margin: 0 0 6px; }
+
+/* Prominent call-to-action link, e.g. the live store */
+.btn-live {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  margin: 14px 0 0;
+  padding: .66rem 1.15rem;
+  background: var(--accent);
+  color: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  font-weight: 650;
+  letter-spacing: .01em;
+  text-decoration: none;
+}
+.btn-live:hover,
+.btn-live:focus-visible {
+  color: var(--bg);
+  text-decoration: none;
+  filter: brightness(1.1);
+}
+.btn-live .arrow { font-weight: 400; }

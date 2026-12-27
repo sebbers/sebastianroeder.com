@@ -56,8 +56,8 @@
 <li><strong>The rate depends on the address, not the city.</strong> California has hundreds of local rates, and a mailing city doesn't tell you which one applies. We look up the rate for the exact address from the state tax agency's (CDTFA) service, with a ZIP-code table as a fallback so checkout never waits on a government API.</li>
 </ul>
 <figure class="shot">
-  <img src="img/ca-sales-tax-demo.jpg" width="1045" height="928" loading="lazy" alt="The ca-sales-tax demo: an address whose mailing city reads Los Angeles resolves to West Hollywood at an 11% rate, with the West Hollywood city boundary shaded on a map.">
-  <figcaption>Why the city name cannot be trusted. This address has a Los Angeles mailing city but sits inside West Hollywood, which charges a different rate. The open-source version of this lookup is at <a href="https://github.com/sebbers/ca-sales-tax">ca-sales-tax</a>.</figcaption>
+  <img src="img/ca-tax-admin.jpg" width="1100" height="882" loading="lazy" alt="The admin Taxes page: a California tax panel showing the switch on, a 1 January 2026 Pacific start and Active status marked read-only and set by engineering, above tabs for Address lookup, Sales tax report, Backup table and Sources, with an address rate lookup form returning 8.75% for Sacramento.">
+  <figcaption>The admin Taxes page. Status is read-only and set by engineering, so nobody can switch tax on or off from the admin area. The tabs underneath are the address lookup, the filing report, the backup rate table and the sources.</figcaption>
 </figure>
 <ul>
 <li><strong>Nothing changes until launch.</strong> Everything ships behind a feature flag that keeps tax off until the effective date, and customers outside California must see no change at all.</li>
@@ -77,11 +77,19 @@
 <li><strong>Independent review.</strong> A read-only reviewer agent checked each track's whole diff in its own throwaway worktree after every build round and every fix round. It had a checklist of how tax code goes wrong: cents vs dollars, rounding, tax added twice, any change for non-California customers. Every finding needed a failing scenario and a suggested fix. A fresh reviewer then verified every fix.</li>
 <li><strong>Me.</strong> I owned scope and design, and every merge went through me. I tested every ticket's QA steps by hand against Stripe test mode and the PayPal and Braintree sandboxes.</li>
 </ul>
+<figure class="shot">
+  <img src="img/ca-tax-outage.jpg" width="1100" height="821" loading="lazy" alt="The same Sacramento address looked up with Simulate CDTFA down ticked: the result is still 8.75% but badged Backup table, by ZIP 95814, and the flow diagram highlights the CDTFA step in amber and the ZIP backup step in green.">
+  <figcaption>The same address with the CDTFA service forced down. The rate still resolves, now out of the ZIP backup table, and the diagram shows which path answered: amber for the step that could not, green for the one that did. Checkout never waits on a government API.</figcaption>
+</figure>
 <h2>What went wrong, and how it was caught</h2>
 <p>Passing tests weren't proof. A builder reported a security fix as done with every test passing, but the reviewer found that the PayPal upgrade path still allowed free upgrades. The tests covered the changed path, not the one next to it. After that, independent review was mandatory on every branch.</p>
 <p>Across three review rounds the reviewers found 5 bugs and 22 risks. They included tax rounded per unit in one place and per line in another, a trial signup path that never attached tax (so its renewals would never have been taxed), and a race between the API and the payment webhook that could count a PayPal refund twice. A date-only effective-date setting would have started tax eight hours early.</p>
 <p>I caught a design mistake early: the plan used Stripe's tax rates instead of our own rate engine. Merging caught something review couldn't: two branches merged without a single git conflict, but each had added the same schema. The full suites after each merge caught it. A clean merge isn't a passing build.</p>
 <p>The setup failed too. Old compiled tests in a stale build folder ran during agent test runs and sent real alert emails to our QA team. I blocked emails outside production and excluded build output from test runs. A test that hung left an agent waiting forever, so every test run now has a hard time limit that kills the whole process group.</p>
+<figure class="shot">
+  <img src="img/checkout-tax.jpg" width="1100" height="882" loading="lazy" alt="The store checkout on the test store: an order summary listing a $199.00 subtotal, a line reading CA Sales Tax (Carson, 11%) of $21.89, and a $220.89 total, beside saved-card payment options.">
+  <figcaption>What the customer sees. The tax line names the tax area and the rate it was charged at, priced through the same lookup path as the charge itself. Test store.</figcaption>
+</figure>
 <h2>Results</h2>
 <ul>
 <li>Most of the tickets (about 20 of 27) landed in about a day, against an estimate of two to three months.</li>
