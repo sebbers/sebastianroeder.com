@@ -5,55 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sales tax with agents</title>
 <meta name="description" content="How I shipped California sales tax across three payment processors in days by directing AI coding agents.">
-<style>
-  :root {
-    --bg: #ffffff; --text: #1b1d21; --muted: #5d636c; --rule: #e2e5e9;
-    --accent: #c2550a; --mark-bg: #fff1b8; --mark-text: #5a4300;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #121417; --text: #e8eaed; --muted: #9aa1ab; --rule: #2a2e35;
-      --accent: #ff8a3d; --mark-bg: #4a3b00; --mark-text: #ffe38a;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #121417; --text: #e8eaed; --muted: #9aa1ab; --rule: #2a2e35;
-    --accent: #ff8a3d; --mark-bg: #4a3b00; --mark-text: #ffe38a;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  }
-  main { max-width: 720px; margin: 0 auto; padding: 48px 16px 80px; }
-  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
-  h2 { font-size: 1.25rem; margin: 2.2em 0 0.6em; }
-  .byline { color: var(--muted); margin: 0 0 2em; }
-  p, li { overflow-wrap: anywhere; }
-  ul, ol { padding-left: 1.3em; }
-  li { margin: 0.4em 0; }
-  a { color: var(--accent); }
-  hr { border: 0; border-top: 1px solid var(--rule); margin: 3em 0; }
-  mark.needs {
-    background: var(--mark-bg); color: var(--mark-text);
-    padding: 1px 4px; border-radius: 3px; font-size: 0.92em;
-  }
-  h2.questions { color: var(--muted); }
-  img { max-width: 100%; height: auto; display: block; }
-  figure.shot {
-    margin: 1.8em 0; border: 1px solid var(--rule);
-    border-radius: 6px; overflow: hidden;
-  }
-  figure.shot figcaption {
-    padding: 10px 14px; font-size: 0.82em; line-height: 1.5;
-    color: var(--muted); border-top: 1px solid var(--rule);
-  }
-</style>
+<meta name="theme-color" content="#101418">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
+<div class="page">
+<nav class="back"><a href="./">← Sebastian Roeder</a></nav>
+<article class="case">
 <h1>Shipping California sales tax in days with AI coding agents</h1>
-<p class="byline"><em>Sebastian Roeder</em></p>
+<p class="tag mono"><span class="dot">●</span> Digital Anarchy · 2026</p>
 <h2>The problem</h2>
 <p>I built and run the store, billing and licensing platform at Digital Anarchy. A California law change means we have to start charging sales tax to California customers on January 1, 2027.</p>
 <p>It touched every path money takes through the store: checkout on Stripe, PayPal and Braintree, subscription renewals, refunds, receipts, the admin tools, and a report for filing tax returns. The plan came to 27 tickets and 99 story points. Done the usual way, I estimated two to three months.</p>
@@ -117,6 +80,10 @@
 <li><strong><a href="https://github.com/sebbers/agent-workflow">agent-workflow</a></strong>: a longer write-up of the same build, the brief templates, and a small CLI for worktrees, ownership checks and diff coverage.</li>
 <li><strong><a href="https://github.com/sebbers/ca-sales-tax">ca-sales-tax</a></strong>: a separate open-source Python package, built from scratch by AI coding agents at my direction, not taken from the company code. It looks up California rates by street address and does the cent-exact tax math.</li>
 </ul>
-</main>
+</article>
+<footer>
+<p class="links mono"><a href="./">Home</a><a href="https://github.com/sebbers">GitHub</a><a href="https://www.linkedin.com/in/sebastian-roeder1">LinkedIn</a></p>
+</footer>
+</div>
 </body>
 </html>
