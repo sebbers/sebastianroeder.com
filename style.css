@@ -208,3 +208,26 @@ footer p { margin: 0 0 6px; }
 /* single-column container for case study pages */
 .page { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
 @media (max-width: 640px) { .page { padding: 0 16px; } }
+
+/* screenshot grid used on case-study pages */
+.shot-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 24px 0 28px; align-items: start; }
+@media (min-width: 720px) { .shot-grid { grid-template-columns: 1fr 1fr; } }
+.shot-grid figure.shot { margin: 0; }
+
+/* ---------- screenshot lightbox (lightbox.js) ---------- */
+figure.shot img.zoomable { cursor: zoom-in; }
+figure.shot img.zoomable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+dialog.lightbox { border: 1px solid var(--border-2); background: var(--surface-2); color: var(--text);
+  padding: 0; max-width: 96vw; max-height: 94vh; overflow: hidden; }
+dialog.lightbox::backdrop { background: rgba(0,0,0,.85); }
+dialog.lightbox .lb-body { overflow: auto; max-height: calc(94vh - 52px); }
+dialog.lightbox img { display: block; margin: 0 auto; width: auto; height: auto;
+  max-width: calc(96vw - 2px); max-height: calc(94vh - 54px); cursor: zoom-in; }
+dialog.lightbox.actual img { max-width: none; max-height: none; cursor: zoom-out; }
+dialog.lightbox .lb-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 10px 14px; border-top: 1px solid var(--border); font-size: 14px; color: var(--text-muted); }
+dialog.lightbox .lb-actions { flex: none; }
+dialog.lightbox .lb-bar button { font: inherit; color: var(--text); background: transparent;
+  border: 1px solid var(--border-2); padding: 5px 11px; cursor: pointer; white-space: nowrap; }
+dialog.lightbox .lb-bar button:hover { border-color: var(--accent); color: var(--accent); }
+@media (max-width: 620px) { dialog.lightbox .lb-cap { display: none; } }

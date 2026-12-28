@@ -12,27 +12,6 @@
 <meta name="theme-color" content="#101418">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="style.css">
-<style>
-  /* scoped to this page: screenshot grid + click-to-zoom lightbox */
-  .shot-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 24px 0 28px; align-items: start; }
-  @media (min-width: 720px) { .shot-grid { grid-template-columns: 1fr 1fr; } }
-  .shot-grid figure.shot { margin: 0; }
-  figure.shot img.zoomable { cursor: zoom-in; display: block; }
-  figure.shot img.zoomable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  dialog.lightbox { border: 1px solid var(--border-2); background: var(--surface-2); color: var(--text);
-    padding: 0; max-width: 96vw; max-height: 94vh; overflow: hidden; }
-  dialog.lightbox::backdrop { background: rgba(0,0,0,.85); }
-  dialog.lightbox .lb-body { overflow: auto; max-height: calc(94vh - 50px); }
-  dialog.lightbox img { display: block; margin: 0 auto; width: auto; height: auto;
-    max-width: calc(96vw - 2px); max-height: calc(94vh - 52px); cursor: zoom-in; }
-  dialog.lightbox.actual img { max-width: none; max-height: none; cursor: zoom-out; }
-  dialog.lightbox .lb-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    padding: 10px 14px; border-top: 1px solid var(--border); font-size: 14px; color: var(--text-muted); }
-  dialog.lightbox .lb-bar button { font: inherit; color: var(--text); background: transparent;
-    border: 1px solid var(--border-2); padding: 5px 11px; cursor: pointer; white-space: nowrap; }
-  dialog.lightbox .lb-bar button:hover { border-color: var(--accent); color: var(--accent); }
-  @media (max-width: 620px) { dialog.lightbox .lb-cap { display: none; } }
-</style>
 </head>
 <body>
 <div class="page">
@@ -45,21 +24,21 @@
     <p class="press">Press: <a href="https://postperspective.com/digital-anarchy-offers-new-portal-and-subscription-pricing/">postPerspective</a> <a href="https://www.newsshooter.com/2024/08/05/digital-anarchy-anarchy-cloud/">Newsshooter</a></p>
     <p><a class="btn-live" href="https://cloud.digitalanarchy.com" target="_blank" rel="noopener" aria-label="Visit the live store (opens in a new tab)">Visit the live store <span class="arrow">→</span></a></p>
     <figure class="shot">
-      <img class="zoomable" src="img/store-catalog.png" width="1280" height="800" alt="The Anarchy Cloud storefront: a searchable, sortable catalog of video plugins with prices and Buy Now buttons.">
+      <img src="img/store-catalog.png" width="1280" height="800" alt="The Anarchy Cloud storefront: a searchable, sortable catalog of video plugins with prices and Buy Now buttons.">
       <figcaption>The storefront at cloud.digitalanarchy.com: search, sort and category nav across plugins, bundles, upgrades and subscriptions. Click any screenshot to enlarge.</figcaption>
     </figure>
 <h2>The buying flow</h2>
 <div class="shot-grid">
   <figure class="shot">
-    <img class="zoomable" src="img/store-product.png" width="1280" height="1000" loading="lazy" alt="Product page for Beauty Box 6.0 with platform, host application and quantity selectors above Buy Now and Add to Cart.">
+    <img src="img/store-product.png" width="1280" height="1000" loading="lazy" alt="Product page for Beauty Box 6.0 with platform, host application and quantity selectors above Buy Now and Add to Cart.">
     <figcaption>Product page: one SKU priced across platform, host application and quantity, with perpetual and subscription side by side.</figcaption>
   </figure>
   <figure class="shot">
-    <img class="zoomable" src="img/store-cart.png" width="1280" height="1000" loading="lazy" alt="Shopping cart holding three plugins, each with its own platform and host app selectors, beside an order summary totalling $526.00.">
+    <img src="img/store-cart.png" width="1280" height="1000" loading="lazy" alt="Shopping cart holding three plugins, each with its own platform and host app selectors, beside an order summary totalling $526.00.">
     <figcaption>Cart: per-line configuration and promo codes resolving to a single total.</figcaption>
   </figure>
   <figure class="shot">
-    <img class="zoomable" src="img/checkout-tax.jpg" width="1100" height="882" loading="lazy" alt="The store checkout: an order summary listing a $199.00 subtotal, a CA Sales Tax line for Carson at 11%, and a $220.89 total, beside saved-card payment options.">
+    <img src="img/checkout-tax.jpg" width="1100" height="882" loading="lazy" alt="The store checkout: an order summary listing a $199.00 subtotal, a CA Sales Tax line for Carson at 11%, and a $220.89 total, beside saved-card payment options.">
     <figcaption>Checkout: saved cards, new card and PayPal as parallel paths, with sales tax priced through the same path as the charge.</figcaption>
   </figure>
 </div>
@@ -85,56 +64,6 @@
   </footer>
 </div>
 
-<dialog class="lightbox" id="lightbox" aria-label="Screenshot viewer">
-  <div class="lb-body"><img id="lb-img" src="" alt=""></div>
-  <div class="lb-bar">
-    <span class="lb-cap" id="lb-cap"></span>
-    <span>
-      <button type="button" id="lb-zoom">Actual size</button>
-      <button type="button" id="lb-close" autofocus>Close</button>
-    </span>
-  </div>
-</dialog>
-<script>
-(function () {
-  var dlg = document.getElementById('lightbox');
-  if (!dlg || !dlg.showModal) return;              // no <dialog> support: screenshots stay inline
-  var img = document.getElementById('lb-img');
-  var cap = document.getElementById('lb-cap');
-  var zoomBtn = document.getElementById('lb-zoom');
-
-  function setZoom(on) {
-    dlg.classList.toggle('actual', on);
-    zoomBtn.textContent = on ? 'Fit to screen' : 'Actual size';
-  }
-  function open(src, alt, caption) {
-    img.src = src; img.alt = alt;
-    cap.textContent = caption || '';
-    setZoom(false);
-    dlg.showModal();
-    dlg.querySelector('.lb-body').scrollTop = 0;
-  }
-
-  Array.prototype.forEach.call(document.querySelectorAll('img.zoomable'), function (el) {
-    el.tabIndex = 0;
-    el.setAttribute('role', 'button');
-    el.setAttribute('aria-haspopup', 'dialog');
-    var fig = el.closest('figure');
-    var fc = fig && fig.querySelector('figcaption');
-    var caption = fc ? fc.textContent.replace(/Click any screenshot to enlarge\.?/, '').trim() : '';
-    function go() { open(el.currentSrc || el.src, el.alt, caption); }
-    el.addEventListener('click', go);
-    el.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
-    });
-  });
-
-  zoomBtn.addEventListener('click', function () { setZoom(!dlg.classList.contains('actual')); });
-  img.addEventListener('click', function () { setZoom(!dlg.classList.contains('actual')); });
-  document.getElementById('lb-close').addEventListener('click', function () { dlg.close(); });
-  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
-  dlg.addEventListener('close', function () { img.src = ''; });
-})();
-</script>
+<script src="lightbox.js" defer></script>
 </body>
 </html>
