@@ -147,7 +147,7 @@ main { flex: 999 1 560px; min-width: 0; padding: 72px 0 80px; }
 figure.shot { margin: 16px 0 0; border: 1px solid var(--border-2); background: var(--surface-2); }
 figure.shot img { width: 100%; }
 figure.shot.band img { aspect-ratio: 16 / 9; object-fit: cover; object-position: top center; }
-figure.shot figcaption { padding: 8px 12px; border-top: 1px solid var(--border); font-size: 11.5px; line-height: 1.5; color: var(--text-dim); }
+figure.shot figcaption { padding: 11px 14px; border-top: 1px solid var(--border); font-size: 15px; line-height: 1.6; color: var(--text-muted); }
 
 /* ---------- case study pages ---------- */
 
